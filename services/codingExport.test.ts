@@ -237,3 +237,39 @@ test('granular row_id is stable and unique across domains, and blank without a f
   assert.ok(withoutId.every(r => r.rowId === ''));
   assert.equal(withoutId.length, rows.length, 'omitting fileId must not change which rows exist');
 });
+
+test('a lead-in ending in a colon is attached to each item below it and not exported alone', () => {
+  // Healthy NewsWorks, short-term outcomes, Cub Reporters group (regression-set snapshot).
+  const model = sampleModel({
+    shortTermOutcomes: {
+      content: [{
+        name: 'Cub Reporters',
+        items: [
+          { text: 'Students demonstrate improvements in:' },
+          { text: 'Academic Skills — Writing' },
+          { text: 'Soft Skills — Confidence' },
+        ],
+      }],
+    },
+  });
+  const rows = buildCodingExportRows([fakeFile('f1', model)]).filter(r => r[4] === 'Short-Term Outcomes');
+  assert.deepEqual(rows.map(r => r[5]), [
+    'Students demonstrate improvements in: Academic Skills — Writing',
+    'Students demonstrate improvements in: Soft Skills — Confidence',
+  ]);
+  // Children keep their own position in the row_id, so ids match the full export.
+  assert.deepEqual(rows.map(r => r[0]), ['f1-shortTermOutcomes-0-1', 'f1-shortTermOutcomes-0-2']);
+});
+
+test('a colon item that is not the first in its group, or has one child, is left alone', () => {
+  const model = sampleModel({
+    shortTermOutcomes: {
+      content: [
+        { name: 'A', items: [{ text: 'Students gain confidence' }, { text: 'Students improve in:' }, { text: 'Writing' }, { text: 'Reading' }] },
+        { name: 'B', items: [{ text: 'Students improve in:' }, { text: 'Writing' }] },
+      ],
+    },
+  });
+  const texts = buildCodingExportRows([fakeFile('f1', model)]).filter(r => r[4] === 'Short-Term Outcomes').map(r => r[5]);
+  assert.deepEqual(texts, ['Students gain confidence', 'Students improve in:', 'Writing', 'Reading', 'Students improve in:', 'Writing']);
+});

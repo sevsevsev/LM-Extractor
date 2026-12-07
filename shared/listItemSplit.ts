@@ -130,6 +130,11 @@ export function isSentenceTerminator(before: string): boolean {
   if (bare.length === 0) return false;
   // "Joseph J." — a single capital letter is an initial, never the end of a sentence.
   if (/^[A-Z]$/.test(bare)) return false;
+  // "U.S." "U.N." "Ph.D." — letters joined by internal full stops are a dotted abbreviation. Found
+  // in the 2026-11-12 coding export: World Affairs Council's "...governing bodies like the U.S.
+  // Senate, United Nations, World Bank, etc." was cut after "U.S.", leaving "Senate, United
+  // Nations, World Bank, etc" as an outcome row of its own in two programs' exports.
+  if (/^(?:[A-Za-z]{1,2}\.)+[A-Za-z]{1,2}$/.test(bare)) return false;
   if (ABBREVIATIONS.has(bare.toLowerCase())) return false;
   return true;
 }
