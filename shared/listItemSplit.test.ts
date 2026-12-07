@@ -106,6 +106,21 @@ test('a known abbreviation does not terminate a sentence, whatever its case', ()
   assert.equal(isSentenceTerminator('Delivered by ABC Inc.'), false);
 });
 
+test('a dotted abbreviation such as U.S. does not terminate a sentence', () => {
+  assert.equal(isSentenceTerminator('governing bodies like the U.S.'), false);
+  assert.equal(isSentenceTerminator('a mentor with a Ph.D.'), false);
+  assert.equal(isSentenceTerminator('the work of the U.N.'), false);
+});
+
+test('a real cell naming the U.S. Senate stays one statement', () => {
+  // World Affairs Council of Philadelphia, short-term outcomes, as transcribed in the 2026-11-12
+  // coding export (split there into a second row "Senate, United Nations, World Bank, etc").
+  const cell =
+    'Students learn about the function of national and global governing bodies like the U.S. Senate, United Nations, World Bank, etc.';
+  assert.deepEqual(sentenceParts(cell), [cell]);
+  assert.equal(splitRunOnCell(cell), null);
+});
+
 test('an ordinary word does terminate a sentence', () => {
   assert.equal(isSentenceTerminator('Sessions are delivered weekly.'), true);
 });
