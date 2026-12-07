@@ -56,6 +56,7 @@ that did not fit a standard column. The reason is shown in the app beside the fi
 banner above the extraction.
 
 - Skip empty `outcome_text` rows
+- Lead-ins (added 2026-12-07): when a group's first item ends in a colon and introduces the items below it ("Students demonstrate improvements in:"), its text is put in front of each of those items and it gets no row of its own, so every coding row reads as a whole statement. Only in this file; the board and full CSV keep the source shape. See `leadInOf` in `services/codingExport.ts`.
 - Filename hint e.g. `logic-models-for-coding.csv`
 
 

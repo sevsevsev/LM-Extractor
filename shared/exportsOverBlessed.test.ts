@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { LogicModel, LogicModelGroup, ProcessingFile } from '../types';
-import { buildCodingExportCsv, buildCodingExportRows } from '../services/codingExport.js';
+import { buildCodingExportCsv, buildCodingExportRows, leadInOf } from '../services/codingExport.js';
 import {
   EXTRACTION_LOG_HEADERS,
   buildExtractionLogCsv,
@@ -107,6 +107,19 @@ function countItems(model: LogicModel, domains: (keyof LogicModel)[]): number {
   return n;
 }
 
+/** Groups whose first item is a lead-in the coding export folds into the items below it. */
+function leadInGroups(model: LogicModel, domains: (keyof LogicModel)[]): string[] {
+  const out: string[] = [];
+  for (const domain of domains) {
+    const field = model[domain] as { content?: LogicModelGroup[] } | undefined;
+    for (const group of field?.content ?? []) {
+      const leadIn = leadInOf(group.items ?? []);
+      if (leadIn) out.push(leadIn);
+    }
+  }
+  return out;
+}
+
 /** Every recorded `sourcePage`, as the CSV writes them, in board order. */
 function itemSourcePages(model: LogicModel): string[] {
   const pages: string[] = [];
@@ -171,11 +184,18 @@ for (const b of BLESSED) {
 
   test(`coding CSV carries every outcome item of ${b.id} exactly once`, () => {
     const rows = buildCodingExportRows([fakeFile(b)]);
+    // A lead-in ("Students demonstrate improvements in:") is not a row of its own: it rides in
+    // front of each item below it (services/codingExport.ts, leadInOf). Every other item is one row.
+    const leadIns = leadInGroups(b.model, CODING_DOMAINS);
     assert.equal(
       rows.length,
-      countItems(b.model, CODING_DOMAINS),
-      `${b.id}: one coding row per short/medium/long/general outcome item`
+      countItems(b.model, CODING_DOMAINS) - leadIns.length,
+      `${b.id}: one coding row per short/medium/long/general outcome item, lead-ins folded in`
     );
+    for (const leadIn of leadIns) {
+      assert.ok(!rows.some(r => r[5] === leadIn), `${b.id}: lead-in "${leadIn}" is not a row alone`);
+      assert.ok(rows.some(r => r[5].startsWith(`${leadIn} `)), `${b.id}: lead-in "${leadIn}" reaches its items`);
+    }
     assert.equal(new Set(rows.map(r => r[0])).size, rows.length, `${b.id}: coding row ids are unique`);
     assert.ok(rows.every(r => r[3].trim() && r[4].trim() && r[5].trim()), `${b.id}: group, domain and text`);
   });
